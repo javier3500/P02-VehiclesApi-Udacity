@@ -1,0 +1,63 @@
+# Comandos para compilar, ejecutar y verificar los servicios (PowerShell - Windows)
+
+# Nota para equipos: cada desarrollador debe definir su ruta local del repositorio.
+# - PowerShell: defina la variable $RepoRoot al inicio de la sesión o edite este archivo.
+#   Ejemplo: $RepoRoot = 'C:\Users\juan.perez\Documents\P02-VehiclesAPI\P02-VehiclesAPI'
+# - Alternativa (más universal): reemplace <REPO_ROOT> en las líneas abajo por la ruta local.
+# IMPORTANTE: cuando cambies la ruta, notifica al equipo (Slack/email) indicando la línea con el RepoRoot
+
+# -- Ejemplo (PowerShell) --
+# PowerShell: establecer variable (ejecutar una vez en la terminal antes de los comandos):
+# $RepoRoot = 'C:\Users\<tu_usuario>\Documents\P02-VehiclesAPI\P02-VehiclesAPI'
+
+# 1) Compilar / empacar (se puede usar mvn o mvnw.cmd desde cada módulo)
+# Usando variable PowerShell:
+mvn -f "$RepoRoot\eureka-server\pom.xml" clean package -DskipTests
+mvn -f "$RepoRoot\pricing-service\pom.xml" clean package -DskipTests
+mvn -f "$RepoRoot\boogle-maps\pom.xml" clean package -DskipTests
+mvn -f "$RepoRoot\vehicles-api\pom.xml" clean package -DskipTests
+
+# O, si prefieres editar manualmente, reemplaza <REPO_ROOT> por tu ruta local:
+# mvn -f "<REPO_ROOT>\\eureka-server\\pom.xml" clean package -DskipTests
+# mvn -f "<REPO_ROOT>\\pricing-service\\pom.xml" clean package -DskipTests
+# mvn -f "<REPO_ROOT>\\boogle-maps\\pom.xml" clean package -DskipTests
+# mvn -f "<REPO_ROOT>\\vehicles-api\\pom.xml" clean package -DskipTests
+
+# (Opcional) Ejecutar tests
+mvn -f "$RepoRoot\pricing-service\pom.xml" test
+mvn -f "$RepoRoot\vehicles-api\pom.xml" test
+
+# 2) Ejecutar los servicios (abrir una terminal por cada servicio o usar Start-Process para lanzarlos en background)
+# Opción A - ejecutar en primer plano (una terminal por servicio):
+java -jar "$RepoRoot\eureka-server\target\eureka-server-0.0.1-SNAPSHOT.jar"
+java -jar "$RepoRoot\pricing-service\target\pricing-service-0.0.1-SNAPSHOT.jar"
+java -jar "$RepoRoot\boogle-maps\target\boogle-maps-0.0.1-SNAPSHOT.jar"
+java -jar "$RepoRoot\vehicles-api\target\vehicles-api-0.0.1-SNAPSHOT.jar"
+
+# Opción B - arrancar en background con PowerShell Start-Process (cada comando abre un nuevo proceso)
+Start-Process -FilePath "java" -ArgumentList -jar, "`"$RepoRoot\eureka-server\target\eureka-server-0.0.1-SNAPSHOT.jar`""
+Start-Process -FilePath "java" -ArgumentList -jar, "`"$RepoRoot\pricing-service\target\pricing-service-0.0.1-SNAPSHOT.jar`""
+Start-Process -FilePath "java" -ArgumentList -jar, "`"$RepoRoot\boogle-maps\target\boogle-maps-0.0.1-SNAPSHOT.jar`""
+Start-Process -FilePath "java" -ArgumentList -jar, "`"$RepoRoot\vehicles-api\target\vehicles-api-0.0.1-SNAPSHOT.jar`""
+
+# 3) Comprobaciones / health checks (usar curl.exe en PowerShell para evitar conflicto con Invoke-WebRequest)
+curl.exe -I http://localhost:8761
+curl.exe -I "http://localhost:8082/services/price?vehicleId=1"
+curl.exe -I "http://localhost:9191/maps?lat=20.0&lon=30.0"
+curl.exe -I http://localhost:8080/cars
+curl.exe -I http://localhost:8080/swagger-ui.html
+
+# 4) Comandos útiles adicionales
+# Ver logs en la terminal donde arrancaste cada servicio (si ejecutas en foreground).
+# Para detener un servicio iniciado con Start-Process puedes usar Stop-Process -Id <PID> o buscar el proceso java y matarlo:
+Get-Process java | Where-Object { $_.MainWindowTitle -like '*eureka-server*' } | Stop-Process
+# O más directo (mata todos los procesos java — úsalo con precaución):
+Stop-Process -Name java -Force
+
+# Recomendación de orden de arranque:
+# 1) eureka-server
+# 2) pricing-service
+# 3) boogle-maps
+# 4) vehicles-api
+
+# Fin
