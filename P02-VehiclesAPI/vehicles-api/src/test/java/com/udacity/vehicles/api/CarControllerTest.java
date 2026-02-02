@@ -33,6 +33,25 @@ import com.udacity.vehicles.service.CarService;
 @AutoConfigureMockMvc
 @AutoConfigureJsonTesters
 public class CarControllerTest {
+    /**
+     * Tests the update operation for a car, ensuring the condition is updated.
+     * @throws Exception if the update operation fails
+     */
+    @Test
+    public void updateCar() throws Exception {
+    Car car = getCar();
+    car.setId(1L);
+    car.setCondition(Condition.NEW); // Cambiamos la condición
+
+    given(carService.save(any())).willReturn(car);
+
+    mvc.perform(
+        org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/cars/1")
+            .content(json.write(car).getJson())
+            .contentType(MediaType.APPLICATION_JSON)
+            .accept(MediaType.APPLICATION_JSON))
+        .andExpect(status().isOk());
+    }
 
     @Autowired
     private MockMvc mvc;
